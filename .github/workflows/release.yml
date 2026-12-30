@@ -1,0 +1,85 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: build (${{ matrix.name }})
+    strategy:
+      matrix:
+        include:
+          - name: windows
+            os: windows-latest
+          - name: macos
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: タグと Cargo.toml の version が一致することを確認
+        shell: bash
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          cargo_version=$(grep -m1 '^version = ' src-tauri/Cargo.toml | sed -E 's/version = "(.*)"/\1/')
+          if [ "$tag_version" != "$cargo_version" ]; then
+            echo "::error::タグ $GITHUB_REF_NAME と src-tauri/Cargo.toml の version = \"$cargo_version\" が一致しません。"
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.name == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: scripts/package.sh "${{ matrix.name }}" "$GITHUB_REF_NAME"
+        shell: bash
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: release/*
+          if-no-files-found: error
+
+  # すべての OS のビルドが成功してから、まとめて公開する。
+  release:
+    name: publish release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: GitHub Release を作成
+        shell: bash
+        run: |
+          set -euo pipefail
+          scripts/release-notes.sh "$GITHUB_REF_NAME" release > notes.md
+          # 自動生成の変更点は、案内の後ろに続く。
+          gh release create "$GITHUB_REF_NAME" release/* --title "$GITHUB_REF_NAME" \
+            --notes-file notes.md --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

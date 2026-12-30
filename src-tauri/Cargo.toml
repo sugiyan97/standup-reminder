@@ -1,15 +1,27 @@
 [package]
 name = "standup-reminder"
+description = "座りっぱなしを防ぐ、メニューバー常駐のリマインダー"
 version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-# Tauri v2
-tauri = { version = "2", features = [] }
-# OS ネイティブ通知
-tauri-plugin-notification = "2"
-# 非同期タイマー等
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+edition = "2024"
+rust-version = "1.92"
+license = "MIT"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-notification = "2"
+tauri-plugin-single-instance = "2"
+
+# E2E 専用（`pnpm e2e:build`）。配布するビルドには決して含めない。
+tauri-plugin-wdio = { version = "2", optional = true }
+tauri-plugin-wdio-webdriver = { version = "2", optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+
+[features]
+e2e = ["dep:tauri-plugin-wdio", "dep:tauri-plugin-wdio-webdriver"]

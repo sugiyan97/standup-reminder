@@ -1,0 +1,111 @@
+@import "tailwindcss" source(none);
+@source "./**/*.{ts,tsx}";
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #ffffff;
+  --hover: #eceff0;
+  --line: #dde3e4;
+  --text: #1a2022;
+  --text-2: #566164;
+  --accent: #0f766e;
+  --accent-strong: #0b5f58;
+  --danger: #b42318;
+  --danger-soft: #fdeae8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1f20;
+    --hover: #2e3436;
+    --line: #394144;
+    --text: #ebeff0;
+    --text-2: #a6b1b4;
+    --accent: #14857b;
+    --accent-strong: #187a72;
+    --danger: #ff9b90;
+    --danger-soft: #472522;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family:
+      system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    cursor: default;
+    user-select: none;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 15px;
+    height: 15px;
+  }
+
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.45);
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex shrink-0 items-center justify-center rounded-md border bg-bg px-3 py-2 font-medium whitespace-nowrap;
+  }
+  .btn:hover:enabled {
+    @apply bg-hover;
+  }
+  .btn-main {
+    @apply min-w-28;
+  }
+  .btn-primary {
+    @apply border-transparent bg-accent text-white;
+  }
+  .btn-primary:hover:enabled {
+    @apply bg-accent-strong;
+  }
+  .field {
+    @apply h-8 rounded-md border bg-bg px-2;
+  }
+  .field:invalid {
+    @apply border-danger outline-danger;
+  }
+  .link {
+    @apply shrink-0 font-medium underline underline-offset-2;
+  }
+}
