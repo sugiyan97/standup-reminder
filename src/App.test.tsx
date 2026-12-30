@@ -45,7 +45,7 @@ const sent = () => invoke.mock.calls.map(([name]) => name).filter((n) => !n.star
 
 test("時間になった瞬間だけ音を鳴らす", async () => {
   render(<App />);
-  await screen.findByText("40:00");
+  await screen.findByText("停止中");
   await emit({ ...idle, phase: "running", remainingSecs: 1 });
   expect(playChime).not.toHaveBeenCalled();
   await emit(due);
@@ -57,7 +57,7 @@ test("時間になった瞬間だけ音を鳴らす", async () => {
 test("音をオフにしていれば鳴らさない", async () => {
   saved.sound = false;
   render(<App />);
-  await screen.findByText("40:00");
+  await screen.findByText("停止中");
   await emit(due);
   expect(playChime).not.toHaveBeenCalled();
 });
@@ -69,11 +69,53 @@ test("時間になったあとで画面を開いても、鳴らし直さない",
   expect(playChime).not.toHaveBeenCalled();
 });
 
-test("知らせが出たとき、ボタンを選んだ状態にしない", async () => {
+test("打っている途中のキーは無視し、手が止まってから受け付ける", async () => {
+  const clock = vi.spyOn(performance, "now").mockReturnValue(0);
   render(<App />);
-  await screen.findByText("40:00");
+  await screen.findByText("停止中");
   await emit(due);
-  expect(document.activeElement?.tagName).toBe("H2");
+  const snooze = screen.getByText("5 分後にもう一度");
+  expect(snooze).toHaveFocus();
+  // fireEvent は、取り消されたイベントに false を返す。
+  for (const [time, key] of [
+    [100, "Enter"],
+    [800, " "],
+    [1500, "Escape"],
+  ] as const) {
+    clock.mockReturnValue(time);
+    expect(fireEvent.keyDown(snooze, { key })).toBe(false);
+  }
+  expect(sent()).toEqual([]);
+  clock.mockReturnValue(2400);
+  expect(fireEvent.keyDown(snooze, { key: "Enter" })).toBe(true);
+  await act(async () => void fireEvent.keyDown(snooze, { key: "Escape" }));
+  expect(sent()).toEqual(["reset"]);
+  clock.mockRestore();
+});
+
+test("Tab は、知らせのボタンの間だけを回る", async () => {
+  const clock = vi.spyOn(performance, "now").mockReturnValue(0);
+  render(<App />);
+  await screen.findByText("停止中");
+  await emit(due);
+  clock.mockReturnValue(1000);
+  const tab = (shiftKey = false) => {
+    fireEvent.keyDown(document.activeElement!, { key: "Tab", shiftKey });
+    return document.activeElement?.textContent;
+  };
+  expect([tab(), tab(), tab()]).toEqual(["タイマーを止める", "次を始める", "5 分後にもう一度"]);
+  expect([tab(true), tab(true)]).toEqual(["次を始める", "タイマーを止める"]);
+  clock.mockRestore();
+});
+
+test("残り 5 分を切ったら色を変え、経過時間も示す", async () => {
+  render(<App />);
+  await screen.findByText("停止中");
+  await emit({ ...idle, phase: "running", remainingSecs: 300 });
+  expect(screen.getByTestId("ring")).toHaveAttribute("data-soon", "false");
+  await emit({ ...idle, phase: "running", remainingSecs: 299 });
+  expect(screen.getByTestId("ring")).toHaveAttribute("data-soon", "true");
+  expect(screen.getByTestId("elapsed")).toHaveTextContent("経過 35:01 / 40:00");
 });
 
 test("間隔の保存が終わってから開始する", async () => {

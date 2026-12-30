@@ -45,12 +45,13 @@ export function SettingsForm({ settings, inProgress, onChange }: Props) {
           </span>
         </div>
         {/* 開始したときに画面が動かないよう、出さない間も場所を取っておく。 */}
-        <p className={`text-xs text-text-2 ${inProgress ? "" : "invisible"}`}>
+        <p className={`text-note text-text-2 ${inProgress ? "" : "invisible"}`}>
           {text.intervalNextCycle}
         </p>
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
+            tabIndex={0}
             checked={settings.sound}
             onChange={(e) => onChange({ ...settings, sound: e.target.checked })}
           />
@@ -59,13 +60,14 @@ export function SettingsForm({ settings, inProgress, onChange }: Props) {
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
+            tabIndex={0}
             checked={settings.bringToFront}
             onChange={(e) => onChange({ ...settings, bringToFront: e.target.checked })}
           />
           {text.bringToFront}
         </label>
       </div>
-      <p className="mt-4 text-xs text-text-2">{text.staysInTray}</p>
+      <p className="mt-4 text-note text-text-2">{text.staysInTray}</p>
     </section>
   );
 }

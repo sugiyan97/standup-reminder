@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button } from "./components/Button";
 import { DueDialog } from "./components/DueDialog";
 import { SettingsForm } from "./components/SettingsForm";
 import { TimerRing } from "./components/TimerRing";
@@ -45,7 +46,7 @@ export default function App() {
       {error && (
         <div role="alert" className="flex w-full items-start gap-2 bg-danger-soft px-4 py-2">
           <span className="grow text-danger">{error}</span>
-          <button className="link text-danger" onClick={() => setError(null)}>
+          <button tabIndex={0} className="link text-danger" onClick={() => setError(null)}>
             {text.dismiss}
           </button>
         </div>
@@ -53,18 +54,17 @@ export default function App() {
       <main className="flex grow flex-col items-center justify-center gap-5 py-6">
         <TimerRing timer={timer} />
         <div className="flex gap-2">
-          {phase === "running" ? (
-            <button className="btn btn-main" onClick={act(api.pause)}>
-              {text.pause}
-            </button>
-          ) : (
-            <button className="btn btn-main btn-primary" onClick={act(api.start)}>
-              {phase === "paused" ? text.resume : text.start}
-            </button>
-          )}
-          <button className="btn btn-main" disabled={phase === "idle"} onClick={act(api.reset)}>
+          {/* 状態ごとに別のボタンにすると、押したあとにフォーカスが外れる。 */}
+          <Button
+            variant={phase === "running" ? "secondary" : "primary"}
+            className="min-w-28"
+            onClick={act(phase === "running" ? api.pause : api.start)}
+          >
+            {phase === "running" ? text.pause : phase === "paused" ? text.resume : text.start}
+          </Button>
+          <Button className="min-w-28" disabled={phase === "idle"} onClick={act(api.reset)}>
             {text.reset}
-          </button>
+          </Button>
         </div>
       </main>
       <SettingsForm settings={settings} inProgress={phase !== "idle"} onChange={changeSettings} />

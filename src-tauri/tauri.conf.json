@@ -14,9 +14,9 @@
       {
         "title": "StandUp Reminder",
         "width": 380,
-        "height": 600,
+        "height": 640,
         "minWidth": 340,
-        "minHeight": 560,
+        "minHeight": 360,
         "backgroundThrottling": "disabled"
       }
     ],
