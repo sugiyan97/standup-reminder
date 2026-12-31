@@ -10,5 +10,5 @@ export default defineConfig({
   server: { port: 1440, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
   // Tailwind CSS v4 が必要とする WebKit の版に合わせる。
   build: { target: ["safari16.4", "chrome111"] },
-  test: { environment: "jsdom", setupFiles: ["./src/test/setup.ts"], include: ["src/**/*.test.*"] },
+  test: { environment: "jsdom", css: true, setupFiles: ["./src/test/setup.ts"], include: ["src/**/*.test.*"] },
 });

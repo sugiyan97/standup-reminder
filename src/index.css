@@ -11,6 +11,9 @@
   --text-2: #566164;
   --accent: #0f766e;
   --accent-strong: #0b5f58;
+  --accent-text: #0f766e;
+  --warning: #9a5200;
+  --paused: #4a5fb0;
   --danger: #b42318;
   --danger-soft: #fdeae8;
 }
@@ -22,8 +25,11 @@
     --line: #394144;
     --text: #ebeff0;
     --text-2: #a6b1b4;
-    --accent: #14857b;
+    --accent: #138077;
     --accent-strong: #187a72;
+    --accent-text: #3fc0b3;
+    --warning: #f2b45c;
+    --paused: #a3b4f5;
     --danger: #ff9b90;
     --danger-soft: #472522;
   }
@@ -37,8 +43,25 @@
   --color-text-2: var(--text-2);
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
+  --color-accent-text: var(--accent-text);
+  --color-warning: var(--warning);
+  --color-paused: var(--paused);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+}
+
+/* 大きさ。余白は Tailwind の --spacing（4px）の倍数を使う。 */
+@theme {
+  --text-note: 12px;
+  --text-body: 13px;
+  --text-title: 20px;
+  /* 低いウィンドウでは、輪と一緒に小さくする。 */
+  --spacing-ring: clamp(168px, 38vh, 224px);
+  --text-timer: calc(var(--spacing-ring) * 0.235);
+  --text-timer--line-height: 1.25;
+  --radius-control: 6px;
+  --radius-panel: 12px;
+  --shadow-panel: 0 16px 40px rgb(0 0 0 / 0.25);
 }
 
 @layer base {
@@ -57,7 +80,7 @@
     color: var(--text);
     font-family:
       system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
-    font-size: 13px;
+    font-size: var(--text-body);
     line-height: 1.5;
     cursor: default;
     user-select: none;
@@ -85,13 +108,13 @@
 
 @layer components {
   .btn {
-    @apply inline-flex shrink-0 items-center justify-center rounded-md border bg-bg px-3 py-2 font-medium whitespace-nowrap;
+    @apply inline-flex shrink-0 items-center justify-center rounded-control border bg-bg px-3 py-2 font-medium whitespace-nowrap;
   }
   .btn:hover:enabled {
     @apply bg-hover;
   }
-  .btn-main {
-    @apply min-w-28;
+  .btn-ghost {
+    @apply border-transparent text-text-2;
   }
   .btn-primary {
     @apply border-transparent bg-accent text-white;
@@ -100,10 +123,19 @@
     @apply bg-accent-strong;
   }
   .field {
-    @apply h-8 rounded-md border bg-bg px-2;
+    @apply h-8 rounded-control border bg-bg px-2;
   }
   .field:invalid {
     @apply border-danger outline-danger;
+  }
+  /* 1 秒ごとの変化をつなげて見せる。 */
+  .ring-moving {
+    transition: stroke-dashoffset 1s linear;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ring-moving {
+      transition: none;
+    }
   }
   .link {
     @apply shrink-0 font-medium underline underline-offset-2;

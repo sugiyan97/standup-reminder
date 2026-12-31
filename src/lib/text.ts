@@ -13,6 +13,7 @@ export const text = {
   resume: "再開",
   reset: "リセット",
   alarmAt: (time: string) => `${time} にお知らせします`,
+  elapsed: (elapsed: string, total: string) => `経過 ${elapsed} / ${total}`,
   settings: "設定",
   interval: "お知らせの間隔",
   minutes: "分",

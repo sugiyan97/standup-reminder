@@ -1,5 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { text } from "../lib/text";
+import { Button } from "./Button";
+
+/** キーがこの間押されなければ、打っている途中ではないとみなす。 */
+export const QUIET_MS = 800;
 
 interface Props {
   onNext: () => void;
@@ -10,13 +14,46 @@ interface Props {
 /** 時間になったことを知らせ、次にどうするかを選んでもらう。 */
 export function DueDialog({ onNext, onSnooze, onFinish }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
+  const snooze = useRef<HTMLButtonElement>(null);
+  const finish = useEffectEvent(onFinish);
 
   useEffect(() => {
     dialog.current?.showModal();
+    snooze.current?.focus();
+
     // 別のアプリで入力している最中に手前へ出ることがある。打ったキーで
-    // ボタンを押してしまわないよう、ボタンではなく見出しから始める。
-    heading.current?.focus();
+    // ボタンを押さないよう、手が止まるまでキーを受け付けない。
+    let quietFrom = performance.now();
+    let typing = true;
+    const onKey = (event: KeyboardEvent) => {
+      const now = performance.now();
+      if (typing && now - quietFrom < QUIET_MS) {
+        quietFrom = now;
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      typing = false;
+      if (event.type !== "keydown") return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        finish();
+      } else if (event.key === "Tab") {
+        // ボタンの間だけを回る。
+        event.preventDefault();
+        const buttons = [...dialog.current!.querySelectorAll("button")];
+        const step = event.shiftKey ? -1 : 1;
+        const from = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const next = from < 0 ? 0 : (from + step + buttons.length) % buttons.length;
+        buttons[next].focus();
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("keyup", onKey, true);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("keyup", onKey, true);
+    };
   }, []);
 
   return (
@@ -25,25 +62,26 @@ export function DueDialog({ onNext, onSnooze, onFinish }: Props) {
       role="alertdialog"
       aria-labelledby="due-title"
       aria-describedby="due-body"
-      className="m-auto w-76 rounded-xl border bg-bg p-6 text-center text-text shadow-xl"
+      className="m-auto w-76 max-w-full rounded-panel border bg-bg p-6 text-center text-text shadow-panel"
+      // Esc は上で扱う。
       onCancel={(e) => e.preventDefault()}
     >
-      <h2 id="due-title" ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
+      <h2 id="due-title" className="text-title font-semibold">
         {text.phase.due}
       </h2>
       <p id="due-body" className="mt-2 mb-5 text-text-2">
         {text.dueBody}
       </p>
       <div className="flex flex-col gap-2">
-        <button className="btn btn-primary" onClick={onNext}>
+        <Button variant="primary" onClick={onNext}>
           {text.next}
-        </button>
-        <button className="btn" onClick={onSnooze}>
+        </Button>
+        <Button ref={snooze} onClick={onSnooze}>
           {text.snooze}
-        </button>
-        <button className="btn border-transparent text-text-2" onClick={onFinish}>
+        </Button>
+        <Button variant="ghost" onClick={onFinish}>
           {text.finish}
-        </button>
+        </Button>
       </div>
     </dialog>
   );
