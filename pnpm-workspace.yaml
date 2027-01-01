@@ -5,6 +5,6 @@ overrides:
   # 修正済みの domutils とは組み合わせられないため、入れない。BiDi で `getHTML` を
   # 呼ぶときだけ使われるもので、このリポジトリの E2E は BiDi を使わない。
   "webdriverio>cheerio": "-"
-  "mocha>glob": ^14.0.6
+  "mocha>glob": ^15.0.14
   "mocha>minimatch": ^11.0.8
   "readdir-glob>minimatch": ^11.0.8
